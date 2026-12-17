@@ -111,6 +111,8 @@ Copy `.env.example` to `.env`. Values already set in the shell or CI win over `.
 | `WALLET_SEED` | public Hardhat mnemonic | wallet to import. Never use a seed that holds real funds |
 | `WALLET_PASSWORD` | `Tester@1234` | wallet password |
 | `WALLET_ISOLATION` | `test` | `test` = new wallet browser per test, `worker` = shared per worker |
+| `API_TOKEN` | none | bearer token sent by `authenticatedRequest` (see [API authentication](#api-authentication)) |
+| `API_LOGIN_PATH`, `API_USERNAME`, `API_PASSWORD`, `API_TOKEN_FIELD` | none, `token` | log in once per run instead of using a fixed token |
 | `TEST_ENV` | none | also load `.env.<TEST_ENV>` (see [Environments](#environments)) |
 | `WALLET_CHAIN_ID`, `WALLET_RPC_URL` | none | custom network to add and select (see [Custom network](#custom-network)) |
 | `WALLET_NETWORK_NAME`, `WALLET_NETWORK_SYMBOL` | `chain-<id>`, `ETH` | name and currency symbol of that network |
@@ -138,6 +140,26 @@ WALLET_NETWORK_SYMBOL=ETH         # optional
 
 After the wallet is imported, the fixture adds this network (or selects it if it already exists) before the test starts. The chain itself must already be running: start it yourself, or as a service container in CI. The template does not start one for you.
 
+### API authentication
+
+API specs import `test` and `expect` from `fixtures/apiTest`. That base has no wallet or browser fixtures, so an API test can never start a browser.
+
+| Fixture | What it is |
+|---|---|
+| `request` | plain client, every call is logged into the report |
+| `authenticatedRequest` | same, with `Authorization: Bearer <token>` already set |
+| `cleanup` | `cleanup.add(() => ...)` registers a task that always runs after the test, newest first, even when the test failed |
+
+Where the token comes from, in this order:
+
+1. `API_TOKEN` in `.env` (or a CI secret): used as is.
+2. `API_LOGIN_PATH`, `API_USERNAME`, `API_PASSWORD`: the **`api-setup` project** (`tests/api/auth.setup.ts`) logs in **once per run**, before any API test, and saves the token to `playwright/.auth/api-token.json` (gitignored). It reads the token from the `token` field of the login response; change that with `API_TOKEN_FIELD`. The login request is not attached to the report, so the password never shows up there.
+3. Neither: requests go out without an `Authorization` header.
+
+`npm run test:api` runs `api-setup` automatically. A UI spec can use `authenticatedRequest` and `cleanup` too (for example to create data through the API first), but the token file only exists after `api-setup` has run, so use `API_TOKEN` or run `npx playwright test --project=api-setup` first.
+
+If your login is not a simple `POST {username, password}` returning a token, change `tests/api/auth.setup.ts`; nothing else depends on how the token is obtained.
+
 ### Wallet isolation
 
 dappwright cannot disconnect a dapp or reset the wallet, so state such as an approved connection survives inside one browser.
@@ -155,7 +177,7 @@ UI:
 4. Wallet interactions go through `wallet` (`WalletActions`), never through dappwright directly.
 5. Page paths are resolved against `DAPP_URL`. If that URL contains a folder (like `.../test-dapp/`), write paths **without** a leading slash (`"login"`, not `"/login"`): a leading slash replaces the folder and you land on the wrong page.
 
-API: put specs in `tests/api/` and use the `request` fixture. Requests and responses show up in the report automatically; `Authorization`, `Cookie` and `X-Api-Key` headers are masked.
+API: put specs in `tests/api/`, import from `fixtures/apiTest` and use `request` or `authenticatedRequest`. Requests and responses show up in the report automatically; `Authorization`, `Cookie` and `X-Api-Key` headers are masked.
 
 Tag tests with `{ tag: "@smoke" }` and select them with `--grep`.
 

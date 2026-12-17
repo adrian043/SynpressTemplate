@@ -1,5 +1,7 @@
 import { existsSync } from "node:fs";
 
+// Note: variables use `||` (not `??`) so an empty value, which CI sets for an unset
+// variable or secret, falls back to the default instead of being used as is.
 // Load environment files (built into Node 20.12+, no dotenv dependency needed).
 // Precedence, highest first: shell / CI variables, .env.<TEST_ENV>, .env.
 // Example: TEST_ENV=staging npm test  ->  .env.staging overrides .env
@@ -20,7 +22,7 @@ const HARDHAT_TEST_SEED =
 export type WalletIsolation = "test" | "worker";
 
 function isolation(): WalletIsolation {
-  const value = process.env.WALLET_ISOLATION ?? "test";
+  const value = process.env.WALLET_ISOLATION || "test";
   if (value !== "test" && value !== "worker") {
     throw new Error(
       `WALLET_ISOLATION must be "test" or "worker", got "${value}"`,
@@ -48,23 +50,54 @@ function network(): WalletNetwork | undefined {
     );
   }
   return {
-    name: process.env.WALLET_NETWORK_NAME ?? `chain-${chainId}`,
+    name: process.env.WALLET_NETWORK_NAME || `chain-${chainId}`,
     chainId: Number(chainId),
     rpcUrl,
-    symbol: process.env.WALLET_NETWORK_SYMBOL ?? "ETH",
+    symbol: process.env.WALLET_NETWORK_SYMBOL || "ETH",
+  };
+}
+
+/**
+ * API authentication, in order of preference:
+ *  1. API_TOKEN: use this token as is
+ *  2. API_LOGIN_PATH (+ API_USERNAME, API_PASSWORD): the api-setup project logs in once per run
+ *  3. neither: requests are sent without an Authorization header
+ */
+function apiLogin() {
+  const path = process.env.API_LOGIN_PATH;
+  if (!path) return undefined;
+
+  const { API_USERNAME: username, API_PASSWORD: password } = process.env;
+  if (!username || !password) {
+    throw new Error(
+      "API_LOGIN_PATH is set, so API_USERNAME and API_PASSWORD are required",
+    );
+  }
+  return {
+    path,
+    username,
+    password,
+    /** Field of the login response that holds the token. */
+    tokenField: process.env.API_TOKEN_FIELD || "token",
   };
 }
 
 export const env = {
   /** Name of the active environment file (.env.<name>), if any. */
-  testEnv: testEnv ?? "default",
+  testEnv: testEnv || "default",
   /** UI: the dapp under test (trailing slash matters for relative paths). */
-  dappUrl: process.env.DAPP_URL ?? "https://metamask.github.io/test-dapp/",
+  dappUrl: process.env.DAPP_URL || "https://metamask.github.io/test-dapp/",
   /** API: base URL of the service under test. */
-  apiUrl: process.env.API_URL ?? "https://jsonplaceholder.typicode.com",
+  apiUrl: process.env.API_URL || "https://jsonplaceholder.typicode.com",
+  api: {
+    token: process.env.API_TOKEN,
+    login: apiLogin(),
+    /** Written by the api-setup project, read by the authenticatedRequest fixture. */
+    tokenFile: "playwright/.auth/api-token.json",
+  },
   wallet: {
-    seed: process.env.WALLET_SEED ?? HARDHAT_TEST_SEED,
-    password: process.env.WALLET_PASSWORD ?? "Tester@1234",
+    seed: process.env.WALLET_SEED || HARDHAT_TEST_SEED,
+    password: process.env.WALLET_PASSWORD || "Tester@1234",
     /**
      * "test"   = fresh wallet browser per test (isolated, ~30s startup each)
      * "worker" = one wallet browser per worker (fast, but wallet state such as

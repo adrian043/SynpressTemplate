@@ -48,8 +48,18 @@ export default defineConfig({
       use: { baseURL: env.dappUrl },
     },
     {
+      // Runs once before the api project: obtains the API token (see tests/api/auth.setup.ts)
+      name: "api-setup",
+      testDir: "./tests/api",
+      testMatch: /.*\.setup\.ts/,
+      timeout: 30_000,
+      use: { baseURL: env.apiUrl },
+    },
+    {
       name: "api",
       testDir: "./tests/api",
+      testIgnore: /.*\.setup\.ts/,
+      dependencies: ["api-setup"],
       timeout: 30_000,
       use: {
         baseURL: env.apiUrl,

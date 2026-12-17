@@ -20,6 +20,10 @@ jobs:
         env:
           TEST_ENV: ${{ vars.TEST_ENV }}
           API_URL: ${{ vars.API_URL }}
+          API_TOKEN: ${{ secrets.API_TOKEN }}
+          API_LOGIN_PATH: ${{ vars.API_LOGIN_PATH }}
+          API_USERNAME: ${{ secrets.API_USERNAME }}
+          API_PASSWORD: ${{ secrets.API_PASSWORD }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
