@@ -1,0 +1,32 @@
+{
+  "name": "web3-e2e-template",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Playwright E2E template: UI tests with a MetaMask wallet (dappwright) and API tests, reported with Allure",
+  "license": "ISC",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "test": "playwright test",
+    "test:ui": "playwright test --project=ui",
+    "test:api": "playwright test --project=api",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:debug": "playwright test --project=ui --workers=1 --timeout=0 --reporter=line",
+    "typecheck": "tsc --noEmit",
+    "allure:generate": "allure generate allure-results -o allure-report --clean",
+    "allure:open": "allure open allure-report",
+    "allure:serve": "allure serve allure-results",
+    "test:report": "npm run allure:generate && npm run allure:open"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.48.2",
+    "@synthetixio/synpress": "^4.1.2",
+    "@tenkeylabs/dappwright": "^2.13.20",
+    "@types/node": "^26.6.12",
+    "allure": "^3.34.1",
+    "allure-playwright": "3.2.0",
+    "typescript": "^7.0.2"
+  }
+}
