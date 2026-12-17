@@ -29,22 +29,56 @@ tests/ui, tests/api      specs
 - **Linux, macOS or WSL2.** Run the UI suite on Linux or in WSL, not in native Windows PowerShell.
 - A display. The browser must be headed because extensions do not load headless. WSL2 on Windows 11 has one (WSLg); on a server use `xvfb-run`.
 
-## Setup
+## Quick start on Windows (WSL2)
+
+**Where to put the project:** inside WSL's own filesystem, in your Linux home folder, for example
+`~/projects/my-project` (from Windows: `\\wsl$\Ubuntu-24.04\home\<you>\projects\my-project`).
+**Not** under `/mnt/c/...`: that is your Windows drive, file access is slow and the wallet startup becomes flaky.
+
+### One-time machine setup (in a WSL terminal)
+
+1. Install Node with [nvm](https://github.com/nvm-sh/nvm). Node 22.18 or newer is required.
+2. Install the system libraries Chromium needs:
+   ```bash
+   sudo apt-get install -y libnss3 libnspr4 libasound2t64
+   ```
+3. On Windows, install the VS Code **WSL** extension so you can edit files that live in WSL.
+
+### For each project made from this template (in a WSL terminal)
 
 ```bash
-cp .env.example .env     # optional, defaults work for the demo dapp
+mkdir -p ~/projects && cd ~/projects
+git clone <this-template-repo-url> my-project
+cd my-project
+
+nvm use                          # Node version from .nvmrc
 npm install
 npx playwright install chromium
+cp .env.example .env             # optional, the defaults work for the demo dapp
+code .                           # opens VS Code connected to WSL
 ```
 
-### WSL notes
+Then run the tests (see [Running](#running)). Run `npm`, `npx` and the tests in the **WSL** terminal. Browser windows still appear on your Windows desktop. Windows itself needs nothing besides VS Code.
 
-- Keep the project in the Linux filesystem (`~/project`), not under `/mnt/c`. It is much faster and the wallet startup is less flaky.
-- Chromium needs system libraries on a fresh distro:
-  `sudo apt-get install -y libnss3 libnspr4 libasound2t64`
+### Notes
+
 - If `npx playwright install chromium` hangs while extracting, install it by hand:
-  download the zip printed by `DEBUG=pw:install npx playwright install chromium` and unzip it into
-  `~/.cache/ms-playwright/chromium-<revision>/`, then create an empty `INSTALLATION_COMPLETE` file there.
+  download the zip printed by `DEBUG=pw:install npx playwright install chromium`, unzip it into
+  `~/.cache/ms-playwright/chromium-<revision>/` and create an empty `INSTALLATION_COMPLETE` file there.
+- Commit and push from the WSL terminal. If Git asks for a GitHub login there, reuse your Windows login:
+  `git config --global credential.helper "/mnt/c/Program\ Files/Git/mingw64/bin/git-credential-manager.exe"`
+- Keep one working copy. If you also have the project on `C:\`, do not run tests from both.
+
+## Setup on Linux or macOS
+
+```bash
+nvm use
+npm install
+npx playwright install --with-deps chromium
+cp .env.example .env     # optional
+```
+
+On a machine without a display (server, CI) run the UI suite as `xvfb-run --auto-servernum npm run test:ui`.
 
 ## Running
 
