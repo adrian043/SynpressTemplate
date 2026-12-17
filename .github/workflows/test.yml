@@ -18,6 +18,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run test:api
         env:
+          TEST_ENV: ${{ vars.TEST_ENV }}
           API_URL: ${{ vars.API_URL }}
       - uses: actions/upload-artifact@v4
         if: always()
@@ -39,6 +40,7 @@ jobs:
       # Browser extensions need a headed browser, so give it a virtual display
       - run: xvfb-run --auto-servernum npm run test:ui
         env:
+          TEST_ENV: ${{ vars.TEST_ENV }}
           DAPP_URL: ${{ vars.DAPP_URL }}
           WALLET_SEED: ${{ secrets.WALLET_SEED }}
           WALLET_PASSWORD: ${{ secrets.WALLET_PASSWORD }}

@@ -1,3 +1,4 @@
+// EXAMPLE spec for the MetaMask test dapp. Replace it with tests for your own app.
 import { accounts } from "../../data/accounts";
 import { test } from "../../fixtures/baseTest";
 

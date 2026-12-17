@@ -23,9 +23,11 @@ export default defineConfig({
         environmentInfo: {
           node: process.version,
           os: process.platform,
+          testEnv: env.testEnv,
           dappUrl: env.dappUrl,
           apiUrl: env.apiUrl,
           walletIsolation: env.wallet.isolation,
+          walletNetwork: env.wallet.network?.name ?? "default",
         },
       },
     ],

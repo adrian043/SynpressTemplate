@@ -19,6 +19,12 @@ async function launchWalletContext(): Promise<BrowserContext> {
       headless: false,
     }),
   );
+
+  if (env.wallet.network) {
+    const wallet = new WalletActions(await getWallet("metamask", context));
+    await wallet.useNetwork(env.wallet.network);
+  }
+
   return context;
 }
 

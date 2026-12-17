@@ -1,5 +1,6 @@
 import { expect, test } from "../../fixtures/baseTest";
 
+// EXAMPLE spec against a public demo API; replace it with tests for your own service.
 // Sample API spec against a public demo API. Set API_URL (see .env.example) to
 // your own service and replace these calls.
 test.describe("posts API", { tag: "@api" }, () => {

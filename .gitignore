@@ -13,6 +13,8 @@ node_modules/
 
 # Local environment
 .env
+.env.*
+!.env.example
 
 # Leftover from the old Synpress setup
 .cache-synpress/

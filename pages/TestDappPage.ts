@@ -2,9 +2,13 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import type { WalletActions } from "../wallet/WalletActions";
 import { BasePage } from "./BasePage";
 
-/** MetaMask Test Dapp: https://metamask.github.io/test-dapp/ */
+/**
+ * EXAMPLE page object for MetaMask's public test dapp (https://metamask.github.io/test-dapp/).
+ * Replace it with page objects for your own app; see "Adapting the template" in the README.
+ */
 export class TestDappPage extends BasePage {
-  // Empty path = the baseURL itself (it already points at /test-dapp/)
+  // Empty path = the baseURL itself (it already points at /test-dapp/).
+  // Use paths WITHOUT a leading slash (e.g. "login"): "/login" would replace /test-dapp/.
   protected readonly path = "";
 
   readonly connectButton: Locator;

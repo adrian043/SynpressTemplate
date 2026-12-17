@@ -41,6 +41,26 @@ export class WalletActions {
     await this.raw.switchNetwork(name);
   }
 
+  /** Make sure a network exists in the wallet and is the selected one (adding it if needed). */
+  async useNetwork(network: {
+    name: string;
+    chainId: number;
+    rpcUrl: string;
+    symbol: string;
+  }): Promise<void> {
+    if (await this.raw.hasNetwork(network.name)) {
+      await this.raw.switchNetwork(network.name);
+      return;
+    }
+    // For MetaMask, adding a network also switches to it
+    await this.raw.addNetwork({
+      networkName: network.name,
+      rpc: network.rpcUrl,
+      chainId: network.chainId,
+      symbol: network.symbol,
+    });
+  }
+
   async addNetwork(network: NetworkOptions): Promise<void> {
     await this.raw.addNetwork(network);
   }

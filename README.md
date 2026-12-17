@@ -111,6 +111,32 @@ Copy `.env.example` to `.env`. Values already set in the shell or CI win over `.
 | `WALLET_SEED` | public Hardhat mnemonic | wallet to import. Never use a seed that holds real funds |
 | `WALLET_PASSWORD` | `Tester@1234` | wallet password |
 | `WALLET_ISOLATION` | `test` | `test` = new wallet browser per test, `worker` = shared per worker |
+| `TEST_ENV` | none | also load `.env.<TEST_ENV>` (see [Environments](#environments)) |
+| `WALLET_CHAIN_ID`, `WALLET_RPC_URL` | none | custom network to add and select (see [Custom network](#custom-network)) |
+| `WALLET_NETWORK_NAME`, `WALLET_NETWORK_SYMBOL` | `chain-<id>`, `ETH` | name and currency symbol of that network |
+
+### Environments
+
+Keep one file per environment next to `.env`: `.env.staging`, `.env.prod`, and so on. They are gitignored like `.env`.
+
+```bash
+TEST_ENV=staging npm test     # loads .env.staging, then .env
+```
+
+Precedence, highest first: variables set in the shell or CI, `.env.<TEST_ENV>`, `.env`. Putting only the differences (URLs, accounts) in `.env.staging` and shared values in `.env` is enough. If `TEST_ENV` names a file that does not exist the run stops with an error. In CI set the `TEST_ENV` repository variable. The active environment shows up in the Allure report's environment info.
+
+### Custom network
+
+By default MetaMask starts on Ethereum mainnet. To test against a local chain (Anvil, Hardhat) or a testnet, set:
+
+```bash
+WALLET_CHAIN_ID=31337
+WALLET_RPC_URL=http://127.0.0.1:8545
+WALLET_NETWORK_NAME=Local         # optional
+WALLET_NETWORK_SYMBOL=ETH         # optional
+```
+
+After the wallet is imported, the fixture adds this network (or selects it if it already exists) before the test starts. The chain itself must already be running: start it yourself, or as a service container in CI. The template does not start one for you.
 
 ### Wallet isolation
 
@@ -127,10 +153,23 @@ UI:
 2. Register it as a fixture in `fixtures/ui.fixture.ts`.
 3. Use it from a spec in `tests/ui/`. Import `test` and `expect` from `fixtures/baseTest`.
 4. Wallet interactions go through `wallet` (`WalletActions`), never through dappwright directly.
+5. Page paths are resolved against `DAPP_URL`. If that URL contains a folder (like `.../test-dapp/`), write paths **without** a leading slash (`"login"`, not `"/login"`): a leading slash replaces the folder and you land on the wrong page.
 
 API: put specs in `tests/api/` and use the `request` fixture. Requests and responses show up in the report automatically; `Authorization`, `Cookie` and `X-Api-Key` headers are masked.
 
 Tag tests with `{ tag: "@smoke" }` and select them with `--grep`.
+
+## Adapting the template to your project
+
+`TestDappPage`, `tests/ui/example.spec.ts` and `data/accounts.ts` are **examples** for MetaMask's public test dapp. Replace them:
+
+1. Add page objects for your app in `pages/` (extend `BasePage`; copy `TestDappPage` as a starting point).
+2. In `fixtures/ui.fixture.ts`, replace the `testDappPage` fixture with fixtures for your pages.
+3. Delete or rewrite `tests/ui/example.spec.ts` (it uses `testDappPage`, so it will not compile once that is gone) and `tests/api/example.api.spec.ts`.
+4. Set `DAPP_URL` and `API_URL` in `.env` (and as CI variables) to your own app and API. Update `data/accounts.ts` if you use other accounts.
+5. Rename the package in `package.json`.
+
+Keep as they are: `BasePage`, `WalletActions`, the wallet, API and screenshot fixtures, `config/env.ts` and the Allure setup. If your project has no wallet, nothing else needs to change: the wallet browser only starts when a test uses `wallet`, `page`, `context` or a page object.
 
 ## CI
 
